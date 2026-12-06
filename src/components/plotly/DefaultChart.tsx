@@ -1,6 +1,6 @@
 import { Box, Flex, Link, Popover, PopoverArrow, PopoverContent, PopoverTrigger, Text, Tooltip, useTheme } from "@chakra-ui/react";
 import { saveAs } from 'file-saver';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Plot from 'react-plotly.js';
 import { layoutConfig, useColor, useGraphColors } from '../style';
 import { toUtcIsoString } from "../time";
@@ -25,13 +25,26 @@ interface PlotlyChartProps {
     movingShape?: { left: string, right: string },
 
     tooltip?: string
+    onRangeSelected?: (range: [string, string]) => void
 }
 
 type orientation = "h" | "v" | undefined
 
+// Plotly-Zeitwerte in ISO umwandeln.
+function toIsoDate(value: unknown): string | null {
+    if (typeof value !== 'string' && typeof value !== 'number') return null
+    const date = new Date(value)
+    return Number.isFinite(date.getTime()) ? date.toISOString() : null
+}
 
-const PlotlyChart: React.FC<PlotlyChartProps> = ({ data, customLayout, customStyle, xAxis = '', yAxis = '', y2Axis = null, title = '', titleContent, showNow = false, startFromZero = true, isDay, movingShape, dateFormat, tooltip }) => {
+
+const PlotlyChart: React.FC<PlotlyChartProps> = ({ data, customLayout, customStyle, xAxis = '', yAxis = '', y2Axis = null, title = '', titleContent, showNow = false, startFromZero = true, isDay, movingShape, dateFormat, tooltip, onRangeSelected }) => {
     const theme = useTheme();
+    const rangeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+    useEffect(() => () => {
+        if (rangeTimer.current) clearTimeout(rangeTimer.current)
+    }, [])
 
     useEffect(() => {
         setLayout(() => ({ ...defaultLayout, ...customLayout }))
@@ -284,6 +297,17 @@ const PlotlyChart: React.FC<PlotlyChartProps> = ({ data, customLayout, customSty
             <Plot
                 data={data}
                 layout={layout}
+                onRelayout={(eventData) => {
+                    const rangeValues = eventData as Record<string, unknown>
+                    const eventRange = rangeValues['xaxis.range'] as unknown[] | undefined
+                    const start = toIsoDate(rangeValues['xaxis.range[0]'] ?? eventRange?.[0])
+                    const stop = toIsoDate(rangeValues['xaxis.range[1]'] ?? eventRange?.[1])
+                    if (!start || !stop || !onRangeSelected) return
+
+                    // Wait until the user stops dragging before requesting a new range.
+                    if (rangeTimer.current) clearTimeout(rangeTimer.current)
+                    rangeTimer.current = setTimeout(() => onRangeSelected([start, stop]), 450)
+                }}
                 useResizeHandler={true}
                 style={style}
                 config={{

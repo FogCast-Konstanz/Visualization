@@ -13,6 +13,7 @@ export interface PlotlyChartDataFormat {
     name: string;
     type?: string;
     mode?: string;
+    yaxis?: string;
     line?: any;
     marker?: any;
     text?: string[];

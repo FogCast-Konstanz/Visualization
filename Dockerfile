@@ -5,9 +5,8 @@ WORKDIR /app
 # Copy package files first for better caching
 COPY package.json package-lock.json* ./
 
-# Install dependencies (this layer will be cached if package.json doesn't change)
-RUN npm ci --only=production --silent && npm cache clean --force
-RUN npm install esbuild@latest
+# Include Vite and other build tools from devDependencies in the build stage.
+RUN npm ci --silent && npm cache clean --force
 
 # Copy source code
 COPY . .
