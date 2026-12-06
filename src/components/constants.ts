@@ -3,9 +3,8 @@ export const LANGUAGES = [
     { label: "English", code: "en" },
 ];
 
-
-export const BACKEND_API_URL = (import.meta.env.VITE_BACKEND_BASE_URL ?? "") + "/api";
-export const BACKEND_URL = import.meta.env.VITE_BACKEND_BASE_URL ?? "";
-
+const backendBaseUrl = (import.meta.env.VITE_BACKEND_BASE_URL ?? "").replace(/\/+$/, "");
+export const BACKEND_API_URL = `${backendBaseUrl}/api`;
+export const BACKEND_URL = backendBaseUrl;
 
 console.info('Backend-URL: ', BACKEND_URL);
